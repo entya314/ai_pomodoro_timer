@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">作業集中タイマー</string>
+    <color name="launcher_background">#2563EB</color>
+    <style name="Theme.Pomodoro" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F8FAFD</item>
+    </style>
+</resources>
