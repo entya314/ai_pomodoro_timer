@@ -2,19 +2,20 @@ package com.aiwork.pomodoro.model
 
 import java.time.LocalDate
 import java.util.Locale
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class Kind(val label: String) { WORK("作業"), REST("休憩") }
 
 @Serializable
-data class Step(val kind: Kind, val durationSec: Int, val memo: String = "")
+data class Step(val kind: Kind, val durationSec: Int, @SerialName("memo") val title: String = "")
 
 @Serializable
 data class Plan(val steps: List<Step>, val repeatCount: Int?, val omitFinalRest: Boolean) {
     fun validationError(): String? = when {
         steps.size !in 1..50 -> "区間を1〜50件にしてください"
-        steps.any { it.durationSec !in 1..59_999 || it.memo.length > 200 } -> "区間の時間または備考を確認してください"
+        steps.any { it.durationSec !in 1..59_999 || it.title.length > 200 } -> "区間の時間またはタイトルを確認してください"
         repeatCount != null && repeatCount !in 1..999 -> "周回数を1〜999にしてください"
         repeatCount == 1 && omitFinalRest && steps.all { it.kind == Kind.REST } -> "最後の休憩を省略すると実行する区間がありません"
         else -> null
@@ -29,12 +30,12 @@ data class Plan(val steps: List<Step>, val repeatCount: Int?, val omitFinalRest:
     }
 
     fun toDraft(presetId: Long? = null) = SetupDraft(
-        steps = steps.map { DraftStep(it.kind, (it.durationSec / 60).toString(), (it.durationSec % 60).toString().padStart(2, '0'), it.memo) },
+        steps = steps.map { DraftStep(it.kind, (it.durationSec / 60).toString(), (it.durationSec % 60).toString().padStart(2, '0'), it.title) },
         repeats = (repeatCount ?: 4).toString(),
         infinite = repeatCount == null,
         omitFinalRest = omitFinalRest,
         presetId = presetId,
-    )
+    ).withDefaultTitles()
 }
 
 data class PlanTotals(val perCycleSec: Long, val workSec: Long?, val restSec: Long?, val totalSec: Long?)
@@ -44,27 +45,36 @@ data class DraftStep(
     val kind: Kind = Kind.WORK,
     val minutes: String = "25",
     val seconds: String = "00",
-    val memo: String = "",
+    @SerialName("memo") val title: String = "",
 ) {
     fun toStep(): Step? {
         val min = minutes.toIntOrNull()?.takeIf { it in 0..999 } ?: return null
         val sec = seconds.toIntOrNull()?.takeIf { it in 0..59 } ?: return null
         val duration = min * 60 + sec
-        return if (duration > 0 && memo.length <= 200) Step(kind, duration, memo.trim()) else null
+        return if (duration > 0 && title.length <= 200) Step(kind, duration, title.trim()) else null
     }
 }
 
 @Serializable
 data class SetupDraft(
-    val steps: List<DraftStep> = listOf(DraftStep(), DraftStep(Kind.REST, "5")),
+    val steps: List<DraftStep> = listOf(DraftStep(title = "作業1"), DraftStep(Kind.REST, "5", title = "休憩1")),
     val repeats: String = "4",
     val infinite: Boolean = false,
     val omitFinalRest: Boolean = false,
     val presetId: Long? = null,
 ) {
+    fun withDefaultTitles(): SetupDraft {
+        val counts = mutableMapOf<Kind, Int>()
+        return copy(steps = steps.map { step ->
+            val number = counts.getOrDefault(step.kind, 0) + 1
+            counts[step.kind] = number
+            if (step.title.isBlank()) step.copy(title = "${step.kind.label}$number") else step
+        })
+    }
+
     fun toPlan(): Plan? {
         val count = if (infinite) null else repeats.toIntOrNull() ?: return null
-        return Plan(steps.map { it.toStep() ?: return null }, count, !infinite && omitFinalRest)
+        return Plan(withDefaultTitles().steps.map { it.toStep() ?: return null }, count, !infinite && omitFinalRest)
             .takeIf { it.validationError() == null }
     }
 }
@@ -155,7 +165,7 @@ data class IntervalLog(
     val cycleNo: Long,
     val stepIndex: Int,
     val kind: Kind,
-    val memo: String,
+    @SerialName("memo") val title: String,
     val plannedMs: Long,
     val startedAt: Long,
     val endedAt: Long? = null,

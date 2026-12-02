@@ -110,8 +110,8 @@ internal fun validateReview(input: ReviewInput) {
     require(input.review.length <= 2_000) { "レビューは2,000文字以内にしてください" }
     require(input.workMs == null || input.workMs in 0..maxEditedMs) { "作業時間が範囲外です" }
     require(input.restMs == null || input.restMs in 0..maxEditedMs) { "休憩時間が範囲外です" }
-    require(input.focusScore == null || input.focusScore in 1..10) { "集中力は1〜10にしてください" }
-    require(input.goalScore == null || input.goalScore in 1..10) { "達成度は1〜10にしてください" }
+    require(input.focusScore == null || input.focusScore in 0..10) { "集中力は0〜10にしてください" }
+    require(input.goalScore == null || input.goalScore in 0..10) { "達成度は0〜10にしてください" }
 }
 
 private fun BackupData.validate() {
@@ -125,7 +125,7 @@ private fun BackupData.validate() {
     require(presets.map(PresetEntity::name).toSet().size == presets.size) { "プリセット名が重複しています" }
     require(lastDraft.presetId == null || lastDraft.presetId in presetIds) { "下書きのプリセットが見つかりません" }
     require(lastDraft.steps.size in 1..50 && lastDraft.repeats.length <= 32 && lastDraft.steps.all {
-        it.minutes.length <= 32 && it.seconds.length <= 32 && it.memo.length <= 200
+        it.minutes.length <= 32 && it.seconds.length <= 32 && it.title.length <= 200
     }) { "下書きのデータが不正です" }
 
     require(steps.all { it.presetId in presetIds }) { "区間のプリセットが見つかりません" }
@@ -167,7 +167,7 @@ private fun BackupData.validate() {
         val step = plan.steps.getOrNull(log.stepIndex)
         require(ordinals.add(log.sessionId to log.ordinal) && log.ordinal >= 0 && log.cycleNo >= 1 &&
             (plan.repeatCount == null || log.cycleNo <= plan.repeatCount)) { "記録の区間番号または周回数が不正です" }
-        require(step != null && Kind.valueOf(log.kind) == step.kind && step.memo == log.memo &&
+        require(step != null && Kind.valueOf(log.kind) == step.kind && step.title == log.memo &&
             step.durationSec * 1_000L == log.plannedMs && log.actualMs in 0..log.plannedMs && log.pausedMs >= 0) {
             "記録の区間データが不正です"
         }

@@ -312,17 +312,7 @@ fun TimerSetupScreen(
                 }
             }
             item(key = "steps-heading") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("区間", style = MaterialTheme.typography.titleLarge)
-                    TextButton(
-                        onClick = { onDraft(draft.copy(steps = draft.steps + DraftStep())) },
-                        enabled = draft.steps.size < 50,
-                    ) { Text("区間を追加") }
-                }
+                Text("区間", style = MaterialTheme.typography.titleLarge)
             }
             itemsIndexed(draft.steps, key = { index, _ -> "$STEP_KEY_PREFIX$index" }) { index, step ->
                 val updateStep: (DraftStep) -> Unit = { replacement ->
@@ -348,6 +338,17 @@ fun TimerSetupScreen(
                         .zIndex(if (drag.source == index) 1f else 0f)
                         .graphicsLayer { translationY = if (drag.source == index) drag.translation else 0f },
                 )
+            }
+            item(key = "add-step") {
+                OutlinedButton(
+                    onClick = {
+                        val titles = draft.steps.map { it.title }.toSet()
+                        val title = (1..50).map { "${Kind.WORK.label}$it" }.first { it !in titles }
+                        onDraft(draft.copy(steps = draft.steps + DraftStep(title = title)))
+                    },
+                    enabled = draft.steps.size < 50,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("区間を追加") }
             }
             item(key = "repeats") {
                 RepeatEditor(draft, onDraft)
@@ -539,12 +540,22 @@ private fun StepEditor(
                 else MaterialTheme.colorScheme.surface,
         ),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 DragHandle(index, count, list, drag, onMove)
-                Text("区間 ${index + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = step.title,
+                    onValueChange = { onEdit(step.copy(title = it.take(200))) },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("タイトル") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                )
                 Box {
-                    TextButton(
+                    IconButton(
                         onClick = { menuExpanded = true },
                         modifier = Modifier.semantics { contentDescription = "区間${index + 1}の操作" },
                     ) { Text("⋮") }
@@ -581,13 +592,6 @@ private fun StepEditor(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            OutlinedTextField(
-                value = step.memo,
-                onValueChange = { onEdit(step.copy(memo = it.take(200))) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
-                label = { Text("備考（任意）") },
-                maxLines = 3,
-            )
         }
     }
 }
@@ -733,7 +737,7 @@ fun TimerRunningScreen(
     val title = when {
         duringAlarm -> "アラーム鳴動中"
         waiting -> "次の区間を開始できます"
-        else -> step?.memo?.ifBlank { null } ?: if (rest) "休憩中" else "作業中"
+        else -> step?.title?.ifBlank { null } ?: if (rest) "休憩中" else "作業中"
     }
     val displayElapsed = state.elapsedMs.coerceIn(0, state.durationMs.coerceAtLeast(0))
     val remaining = (state.remainingMs.coerceAtLeast(0) + 999) / 1_000
@@ -883,7 +887,7 @@ private fun describeStep(step: Step?): String = if (step == null) {
 } else {
     buildString {
         append(step.kind.label)
-        if (step.memo.isNotBlank()) append("　${step.memo}")
+        if (step.title.isNotBlank()) append("　${step.title}")
         append("　${formatDuration(step.durationSec.toLong())}")
     }
 }

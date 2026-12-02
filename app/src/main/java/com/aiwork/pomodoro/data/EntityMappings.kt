@@ -52,7 +52,7 @@ internal fun Step.toEntity(presetId: Long, position: Int) = StepEntity(
     position = position,
     kind = kind.name,
     durationSec = durationSec,
-    memo = memo,
+    memo = title,
 )
 
 internal fun SessionEntity.toModel() = Session(
@@ -117,7 +117,7 @@ internal fun LogEntity.toModel() = IntervalLog(
     cycleNo = cycleNo,
     stepIndex = stepIndex,
     kind = Kind.valueOf(kind),
-    memo = memo,
+    title = memo,
     plannedMs = plannedMs,
     startedAt = startedAt,
     endedAt = endedAt,
@@ -133,7 +133,7 @@ internal fun IntervalLog.toEntity(id: Long = 0) = LogEntity(
     cycleNo = cycleNo,
     stepIndex = stepIndex,
     kind = kind.name,
-    memo = memo,
+    memo = title,
     plannedMs = plannedMs,
     startedAt = startedAt,
     endedAt = endedAt,

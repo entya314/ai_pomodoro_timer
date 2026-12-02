@@ -194,14 +194,14 @@ class TimerEngine(
         if (record != null || command.config.plan.validationError() != null) return
         val input = command.config
         val config = input.copy(plan = input.plan.copy(steps = input.plan.steps.map { step ->
-            step.copy(memo = step.memo.takeUnless(String::isBlank).orEmpty())
+            step.copy(title = step.title.takeUnless(String::isBlank).orEmpty())
         }))
         val plan = config.plan
         val totals = plan.totals()
         val session = Session(
             presetId = command.presetId,
             title = config.presetName?.takeIf(String::isNotBlank)?.take(100)
-                ?: plan.steps.firstOrNull { it.kind == Kind.WORK }?.memo?.takeIf(String::isNotBlank)?.take(100)
+                ?: plan.steps.firstOrNull { it.kind == Kind.WORK }?.title?.takeIf(String::isNotBlank)?.take(100)
                 ?: "作業記録",
             config = config,
             startedAt = now.wall,
@@ -309,7 +309,7 @@ class TimerEngine(
                 cycleNo = active.cycleNo,
                 stepIndex = active.stepIndex,
                 kind = step.kind,
-                memo = step.memo,
+                title = step.title,
                 plannedMs = step.durationMs,
                 startedAt = now.wall,
             ),

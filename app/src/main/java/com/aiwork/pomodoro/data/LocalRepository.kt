@@ -293,7 +293,7 @@ class LocalRepository(context: Context) : TimerStore {
 private fun Preferences.readSettings(): AppSettings = this[settingsKey]?.let { storageJson.decodeFromString<AppSettings>(it) }
     ?: AppSettings()
 
-private fun Preferences.readDraft(): SetupDraft = this[draftKey]?.let { storageJson.decodeFromString<SetupDraft>(it) }
+private fun Preferences.readDraft(): SetupDraft = this[draftKey]?.let { storageJson.decodeFromString<SetupDraft>(it).withDefaultTitles() }
     ?: SetupDraft()
 
 private data class HistoryBounds(val start: Long?, val end: Long?)

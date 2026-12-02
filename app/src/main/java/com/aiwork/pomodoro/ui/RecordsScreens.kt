@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
@@ -56,6 +57,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,6 +82,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val recordTimestampFormat = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss", Locale.JAPAN)
 private val recordShortDateFormat = DateTimeFormatter.ofPattern("M/d", Locale.JAPAN)
@@ -445,7 +448,7 @@ private fun RecordIntervalItem(log: IntervalLog) {
                 "${log.cycleNo}周目・区間 ${log.stepIndex + 1}・${log.kind.label}",
                 style = MaterialTheme.typography.titleSmall,
             )
-            if (log.memo.isNotBlank()) Text(log.memo)
+            if (log.title.isNotBlank()) Text(log.title)
             Text(
                 "実績 ${formatRecordDuration(log.actualMs)} / 設定 ${formatRecordDuration(log.plannedMs)}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -597,14 +600,34 @@ fun ReviewScreen(
                 },
                 enabled = !saving,
             )
-            RecordScore("集中力", focus, enabled = !saving) {
-                focus = it
-                persistDraft()
-            }
-            RecordScore("達成度", goal, enabled = !saving) {
-                goal = it
-                persistDraft()
-            }
+            RecordScore(
+                title = "集中力",
+                value = focus,
+                enabled = !saving,
+                onChange = { focus = it },
+                onFinished = {
+                    focus = focus ?: 0
+                    persistDraft()
+                },
+                onClear = {
+                    focus = null
+                    persistDraft()
+                },
+            )
+            RecordScore(
+                title = "達成度",
+                value = goal,
+                enabled = !saving,
+                onChange = { goal = it },
+                onFinished = {
+                    goal = goal ?: 0
+                    persistDraft()
+                },
+                onClear = {
+                    goal = null
+                    persistDraft()
+                },
+            )
             OutlinedTextField(
                 value = review,
                 onValueChange = {
@@ -720,27 +743,42 @@ private fun RecordNumberField(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecordScore(title: String, value: Int?, enabled: Boolean, onChange: (Int?) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(
-                selected = value == null,
-                onClick = { onChange(null) },
-                label = { Text("未評価") },
-                enabled = enabled,
-            )
-            (1..10).forEach { score ->
-                FilterChip(
-                    selected = value == score,
-                    onClick = { onChange(score) },
-                    modifier = Modifier.semantics { contentDescription = "$title $score" },
-                    label = { Text(score.toString()) },
-                    enabled = enabled,
-                )
+private fun RecordScore(
+    title: String,
+    value: Int?,
+    enabled: Boolean,
+    onChange: (Int) -> Unit,
+    onFinished: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val displayValue = value?.toString() ?: "未評価"
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("$title　$displayValue", style = MaterialTheme.typography.titleSmall)
+            if (value != null) {
+                TextButton(onClick = onClear, enabled = enabled) { Text("未評価にする") }
             }
+        }
+        Slider(
+            value = (value ?: 0).toFloat(),
+            onValueChange = { onChange(it.roundToInt()) },
+            onValueChangeFinished = onFinished,
+            valueRange = 0f..10f,
+            steps = 9,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = title
+                stateDescription = displayValue
+            },
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("0", style = MaterialTheme.typography.labelMedium)
+            Text("10", style = MaterialTheme.typography.labelMedium)
         }
     }
 }

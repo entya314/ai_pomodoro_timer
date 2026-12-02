@@ -39,7 +39,7 @@ class BackupDataTest {
         cycleNo = 1,
         stepIndex = 0,
         kind = Kind.WORK,
-        memo = "資料を読む",
+        title = "資料を読む",
         plannedMs = 25_000,
         startedAt = 10_000,
         endedAt = 35_000,
@@ -60,6 +60,32 @@ class BackupDataTest {
     @Test
     fun savedRecordsRoundTripWithSnapshotAndLogs() {
         assertEquals(backup, decode(backup))
+    }
+
+    @Test
+    fun legacyDraftMemosBecomeTitlesAndBlankEntriesGetDefaults() {
+        val legacyDraft = """
+            {"steps":[{"memo":""},{"kind":"REST","minutes":"5","memo":""},{"memo":"資料を読む"}]}
+        """.trimIndent()
+        val draft = storageJson.decodeFromString<SetupDraft>(legacyDraft).withDefaultTitles()
+
+        assertEquals(listOf("作業1", "休憩1"), SetupDraft().steps.map { it.title })
+        assertEquals(listOf("作業1", "休憩1", "資料を読む"), draft.toPlan()?.steps?.map { it.title })
+    }
+
+    @Test
+    fun backupAcceptsZeroAsAScoreDistinctFromUnrated() {
+        val scored = backup.copy(savedSessions = listOf(session.copy(focusScore = 0).toEntity()))
+        val restored = decode(scored).savedSessions.single()
+
+        assertEquals(0, restored.focusScore)
+        assertEquals(null, restored.goalScore)
+        assertThrows(IllegalArgumentException::class.java) {
+            decode(backup.copy(savedSessions = listOf(session.copy(focusScore = -1).toEntity())))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            decode(backup.copy(savedSessions = listOf(session.copy(goalScore = 11).toEntity())))
+        }
     }
 
     @Test

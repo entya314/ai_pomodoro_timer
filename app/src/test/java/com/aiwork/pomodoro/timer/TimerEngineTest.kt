@@ -153,7 +153,7 @@ class TimerEngineTest {
         steps[0] = Step(Kind.REST, 10)
         repeat(3) { fixture.advance(1_000) }
         assertEquals(4L, fixture.ui.cycleNo)
-        assertEquals("前の内容", fixture.ui.currentStep?.memo)
+        assertEquals("前の内容", fixture.ui.currentStep?.title)
         assertNull(fixture.ui.estimatedEndAt)
         assertNull(fixture.store.record?.session?.plannedWorkMs)
         assertEquals(3L, fixture.store.record?.session?.completedCycles)
